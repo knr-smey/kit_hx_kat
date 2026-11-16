@@ -40,6 +40,16 @@ yarn-error.log*
 # vercel
 .vercel
 
+# script-to-video job data and private scratch render work (not source)
+/data/jobs/*
+!/data/jobs/.gitkeep
+/data/renders/*
+!/data/renders/.gitkeep
+
+# script-to-video user uploads and final render output (served, not source)
+/public/uploads/
+/public/renders/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

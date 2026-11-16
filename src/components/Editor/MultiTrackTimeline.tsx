@@ -29,12 +29,16 @@ interface MultiTrackTimelineProps {
   playerRef: React.RefObject<PlayerRef | null>;
   totalDurationInFrames: number;
   fps: number;
+  activeSceneIndex?: number;
+  onSelectScene?: (index: number) => void;
 }
 
 export function MultiTrackTimeline({
   playerRef,
   totalDurationInFrames,
   fps = 30,
+  activeSceneIndex = 0,
+  onSelectScene,
 }: MultiTrackTimelineProps) {
   const tracks = useTimelineStore((s) => s.tracks);
   const selectedClipId = useTimelineStore((s) => s.selectedClipId);
@@ -42,6 +46,7 @@ export function MultiTrackTimeline({
   const isPlaying = useTimelineStore((s) => s.isPlaying);
   const zoom = useTimelineStore((s) => s.timelineZoom); // pixels per second
 
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const timelineContainerRef = useRef<HTMLDivElement>(null);
   const isScrubbingRef = useRef(false);
 
@@ -120,6 +125,13 @@ export function MultiTrackTimeline({
     e.stopPropagation();
     timelineActions.selectClip(clip.id);
 
+    // If this clip corresponds to a scene in the text track, select it
+    const textTrack = tracks.find((t) => t.type === "text");
+    const sceneIndex = textTrack?.clips.findIndex((c) => c.id === clip.id);
+    if (sceneIndex !== undefined && sceneIndex !== -1) {
+      onSelectScene?.(sceneIndex);
+    }
+
     const startX = e.clientX;
     const initialStartFrame = clip.startFrame;
     const pixelsPerFrame = zoom / fps;
@@ -192,6 +204,94 @@ export function MultiTrackTimeline({
     timelineActions.deleteClip(selectedClipId);
   };
 
+  // Add new clip to a track at current playhead
+  const handleAddClipToTrack = useCallback(
+    (trackType: TimelineTrack["type"]) => {
+      const targetTrack = tracks.find((t) => t.type === trackType) || tracks[0];
+      if (!targetTrack) return;
+
+      const clipId = `clip-${trackType}-${Date.now()}`;
+      let newClip: TimelineClip;
+
+      if (trackType === "text") {
+        newClip = {
+          id: clipId,
+          trackId: targetTrack.id,
+          startFrame: currentFrame,
+          durationInFrames: 60,
+          name: "New Motion Text",
+          transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+          payload: {
+            type: "text",
+            data: {
+              text: "Motion Typography",
+              fontFamily: "Poppins",
+              fontSize: 64,
+              color: "#FFFFFF",
+              animationPresetId: "pop-up",
+              animationConfig: { duration: 0.8, easing: "bounce" },
+            },
+          },
+        };
+      } else if (trackType === "graphic") {
+        newClip = {
+          id: clipId,
+          trackId: targetTrack.id,
+          startFrame: currentFrame,
+          durationInFrames: 90,
+          name: "Bento Alert Card",
+          transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+          payload: {
+            type: "graphic",
+            data: {
+              type: "bento-card",
+              title: "Security Alert ⚡",
+              subtitle: "2FA Verification Active",
+              accentColor: "#f1591f",
+            },
+          },
+        };
+      } else if (trackType === "media") {
+        newClip = {
+          id: clipId,
+          trackId: targetTrack.id,
+          startFrame: currentFrame,
+          durationInFrames: 90,
+          name: "Media Overlay",
+          transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+          payload: {
+            type: "media",
+            data: {
+              mediaType: "image",
+              sourceUrl:
+                "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80",
+            },
+          },
+        };
+      } else {
+        newClip = {
+          id: clipId,
+          trackId: targetTrack.id,
+          startFrame: currentFrame,
+          durationInFrames: 90,
+          name: "Voiceover Audio",
+          transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+          payload: {
+            type: "audio",
+            data: {
+              sourceUrl: "",
+              volume: 1,
+            },
+          },
+        };
+      }
+
+      timelineActions.addClipToTrack(trackType, newClip);
+      setIsAddMenuOpen(false);
+    },
+    [tracks, currentFrame]
+  );
+
   // Toggle playback
   const handleTogglePlay = () => {
     if (!playerRef.current) return;
@@ -231,6 +331,85 @@ export function MultiTrackTimeline({
           </button>
 
           <div className="h-4 w-px bg-white/10 mx-1" />
+
+          {/* Quick Add Content Button with Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsAddMenuOpen((prev) => !prev)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#f1591f]/50 bg-[#f1591f]/15 text-orange-400 hover:bg-[#f1591f] hover:text-white transition text-[11px] font-bold cursor-pointer shadow-sm"
+              title="Add Content at Playhead"
+            >
+              <Plus size={13} className="stroke-[2.5]" />
+              <span>Add Clip</span>
+            </button>
+
+            {isAddMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsAddMenuOpen(false)}
+                />
+                <div className="absolute left-0 top-full mt-1.5 w-52 rounded-xl bg-[#1c1d22] border border-white/15 p-1.5 shadow-2xl z-50 flex flex-col gap-1 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => handleAddClipToTrack("text")}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-white hover:bg-white/[0.08] text-left transition cursor-pointer"
+                  >
+                    <div className="h-6 w-6 rounded-md bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center justify-center shrink-0">
+                      <Type size={12} />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-white">Text / Typography</span>
+                      <span className="text-[10px] text-white/50">Kinetic animated title</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleAddClipToTrack("graphic")}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-white hover:bg-white/[0.08] text-left transition cursor-pointer"
+                  >
+                    <div className="h-6 w-6 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
+                      <Layers size={12} />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-white">Bento UI / Callout</span>
+                      <span className="text-[10px] text-white/50">Floating card or badge</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleAddClipToTrack("media")}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-white hover:bg-white/[0.08] text-left transition cursor-pointer"
+                  >
+                    <div className="h-6 w-6 rounded-md bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center shrink-0">
+                      <Film size={12} />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-white">Media / Video</span>
+                      <span className="text-[10px] text-white/50">Image or video overlay</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleAddClipToTrack("audio")}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-white hover:bg-white/[0.08] text-left transition cursor-pointer"
+                  >
+                    <div className="h-6 w-6 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                      <Music size={12} />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-white">Voiceover / Audio</span>
+                      <span className="text-[10px] text-white/50">Audio track / speech</span>
+                    </div>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
 
           <button
             type="button"
@@ -301,11 +480,11 @@ export function MultiTrackTimeline({
       {/* 2. MULTI-TRACK ROWS BODY */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Track Headers (Horizontal Flex Row: Icon + Controls) */}
-        <div className="w-28 shrink-0 border-r border-white/[0.08] bg-[#141518] flex flex-col pt-6 z-20">
+        <div className="w-32 shrink-0 border-r border-white/[0.08] bg-[#141518] flex flex-col pt-6 z-20">
           {tracks.map((track) => (
             <div
               key={track.id}
-              className="h-14 px-2.5 border-b border-white/[0.06] flex flex-row items-center justify-between group/row hover:bg-white/[0.03] relative"
+              className="h-14 px-2 border-b border-white/[0.06] flex flex-row items-center justify-between group/row hover:bg-white/[0.03] relative"
             >
               {/* Left Track Icon with Hover Tooltip */}
               <div className="relative group/trackicon cursor-pointer flex items-center">
@@ -339,8 +518,16 @@ export function MultiTrackTimeline({
                 </div>
               </div>
 
-              {/* Right Mini Track Controls (Eye, Lock, Mute) in Flex Row */}
-              <div className="flex flex-row items-center gap-1 opacity-60 group-hover/row:opacity-100 transition-opacity">
+              {/* Right Mini Track Controls (+ Add, Eye, Lock, Mute) in Flex Row */}
+              <div className="flex flex-row items-center gap-0.5 opacity-70 group-hover/row:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  onClick={() => handleAddClipToTrack(track.type)}
+                  className="p-1 rounded text-orange-400 hover:text-white hover:bg-[#f1591f]/20 cursor-pointer transition-colors"
+                  title={`Add ${track.name} clip at playhead (+)`}
+                >
+                  <Plus size={11} className="stroke-[2.5]" />
+                </button>
                 <button
                   type="button"
                   onClick={() => timelineActions.toggleTrackVisibility(track.id)}

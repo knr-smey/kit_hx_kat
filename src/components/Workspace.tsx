@@ -75,6 +75,40 @@ export function Workspace() {
     Math.max(0, scenes.length - 1)
   );
 
+  // Automatically sync activeSceneIndex with the player's current playback or scrubbed frame
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+
+    const onFrameUpdate = (e: { detail: { frame: number } }) => {
+      const frame = e.detail.frame;
+      const positioned = withStartFrames(scenes);
+      const foundIndex = positioned.findIndex(
+        (s, idx) =>
+          frame >= s.from &&
+          (idx === positioned.length - 1
+            ? frame <= s.from + s.durationInFrames
+            : frame < s.from + s.durationInFrames)
+      );
+      if (foundIndex !== -1 && foundIndex !== activeSceneIndex) {
+        setActiveSceneIndex(foundIndex);
+      }
+    };
+
+    player.addEventListener("frameupdate", onFrameUpdate);
+    return () => {
+      player.removeEventListener("frameupdate", onFrameUpdate);
+    };
+  }, [scenes, activeSceneIndex]);
+
+  // Keep the multi-track timeline clip selection in sync with the active scene
+  useEffect(() => {
+    if (scenes[safeActiveIndex]) {
+      const activeClipId = `text-clip-${scenes[safeActiveIndex]?.id || safeActiveIndex}`;
+      timelineActions.selectClip(activeClipId);
+    }
+  }, [safeActiveIndex, scenes]);
+
   const handleSelectScene = useCallback(
     (index: number) => {
       setActiveSceneIndex(index);
@@ -152,6 +186,14 @@ export function Workspace() {
       return copy;
     });
   }, []);
+
+  // Add new scene
+  const handleAddScene = useCallback(() => {
+    const lines = script.split("\n").filter((l) => l.trim().length > 0);
+    const newLines = [...lines, "ឈុតថ្មីបន្ទាប់ (New Kinetic Scene)"];
+    setScript(newLines.join("\n"));
+    setActiveSceneIndex(newLines.length - 1);
+  }, [script]);
 
   // Duplicate active scene
   const handleDuplicateScene = useCallback(
@@ -386,6 +428,8 @@ export function Workspace() {
               playerRef={playerRef}
               totalDurationInFrames={totalDurationInFrames}
               fps={FPS}
+              activeSceneIndex={safeActiveIndex}
+              onSelectScene={handleSelectScene}
             />
           ) : (
             <ScenePlaylist
@@ -394,6 +438,7 @@ export function Workspace() {
               activeSceneIndex={safeActiveIndex}
               onSelectScene={handleSelectScene}
               onOpenRecordModal={handleOpenRecordModal}
+              onAddScene={handleAddScene}
               onDuplicateScene={handleDuplicateScene}
               onDeleteScene={handleDeleteScene}
               onSplitScene={handleSplitScene}

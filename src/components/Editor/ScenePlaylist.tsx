@@ -30,6 +30,7 @@ interface ScenePlaylistProps {
   activeSceneIndex?: number;
   onSelectScene?: (index: number) => void;
   onOpenRecordModal?: (index: number) => void;
+  onAddScene?: () => void;
   onDuplicateScene?: (index: number) => void;
   onDeleteScene?: (index: number) => void;
   onSplitScene?: (index: number) => void;
@@ -50,6 +51,7 @@ export function ScenePlaylist({
   activeSceneIndex = 0,
   onSelectScene,
   onOpenRecordModal,
+  onAddScene,
   onDuplicateScene,
   onDeleteScene,
   onSplitScene,
@@ -231,6 +233,19 @@ export function ScenePlaylist({
           >
             <Copy size={14} />
           </button>
+
+          {/* Add Scene (+) */}
+          {onAddScene && (
+            <button
+              type="button"
+              onClick={onAddScene}
+              className="flex items-center gap-1 px-2.5 h-7 rounded text-[#f1591f] bg-[#f1591f]/15 hover:bg-[#f1591f] hover:text-white transition cursor-pointer text-[11px] font-bold shadow-sm"
+              title="Add new scene (+)"
+            >
+              <Plus size={13} className="stroke-[2.5]" />
+              <span>Add Scene</span>
+            </button>
+          )}
 
           {/* Lock */}
           <button
@@ -444,6 +459,19 @@ export function ScenePlaylist({
                 </div>
               );
             })}
+
+            {/* + Add Scene Button Card at end of visuals filmstrip */}
+            {onAddScene && (
+              <button
+                type="button"
+                onClick={onAddScene}
+                className="h-full px-3 rounded-lg border-2 border-dashed border-white/20 hover:border-[#f1591f] bg-white/[0.02] hover:bg-[#f1591f]/10 flex items-center gap-1.5 text-[11px] font-semibold text-white/50 hover:text-white transition cursor-pointer shrink-0 ml-1 select-none"
+                title="Add new scene (+)"
+              >
+                <Plus size={13} className="text-[#f1591f]" />
+                <span>Add Scene</span>
+              </button>
+            )}
           </div>
 
           {/* TRACK 3: Voiceover Audio Track (Emerald #10B981) */}
