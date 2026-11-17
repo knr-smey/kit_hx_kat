@@ -77,8 +77,18 @@ function stripInlineVisuals(line: string): string {
  * text, carrying every visual note that appears immediately before or after
  * it (so either authoring order — note-then-line or line-then-note — works).
  */
+/**
+ * Markdown scripts pasted from an editor/export often escape brackets
+ * instead of using them literally — "&#91;" for "[", and "\]"/"\[" for
+ * escaped close/open brackets — so a [Visual: ...] note written in Markdown
+ * would otherwise be missed entirely (and read aloud as narration).
+ */
+function normalizeEscapedBrackets(text: string): string {
+  return text.replace(/&#91;/g, "[").replace(/\\\[/g, "[").replace(/\\\]/g, "]");
+}
+
 export function parseScript(rawScript: string): ParsedScript {
-  const lines = rawScript
+  const lines = normalizeEscapedBrackets(rawScript)
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
@@ -91,6 +101,11 @@ export function parseScript(rawScript: string): ParsedScript {
   let lastBeat: ScriptBeat | null = null;
 
   for (const line of lines) {
+    // Markdown structural lines (headings, bullet points, bold metadata
+    // labels) are never narration, even when they happen to contain Khmer
+    // words — e.g. a document title.
+    if (/^#{1,6}\s/.test(line) || /^[-*]\s/.test(line) || /^\*\*[^*]+\*\*/.test(line)) continue;
+
     const visual = parseVisualLine(line);
     if (visual) {
       if (lastBeat) {
@@ -102,7 +117,17 @@ export function parseScript(rawScript: string): ParsedScript {
     }
 
     const narrationText = stripInlineVisuals(line);
-    if (!narrationText) continue;
+    // Markdown source often leaves stray artifacts behind (a lone "\" from a
+    // hard line-break, "---" dividers, ...) once visual notes are stripped
+    // out. A line with no actual letters/digits isn't real narration — TTS
+    // can't synthesize it, so skip it rather than turning it into a beat.
+    if (!narrationText || !/[\p{L}\p{N}]/u.test(narrationText)) continue;
+    // Scripts are often pasted straight from a Markdown doc that also has a
+    // title, a "how to record this" preamble, and a chapter-list line meant
+    // for the human reader, not the viewer. Since every real narration line
+    // is Khmer, a line with no Khmer characters at all is that kind of
+    // English meta text, not something to speak or caption.
+    if (!/[ក-៿]/.test(narrationText)) continue;
 
     const beat: ScriptBeat = {
       index: beats.length,

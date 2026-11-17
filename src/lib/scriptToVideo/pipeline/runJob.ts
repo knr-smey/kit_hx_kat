@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { parseScript } from "../parseScript";
-import { PUBLIC_DIR, RENDERS_DIR, setJobError, setJobProgress, updateJob } from "../jobStore";
+import { PUBLIC_DIR, RENDERS_DIR, getJob, setJobError, setJobProgress, updateJob } from "../jobStore";
 import type { Job, JobResult } from "../types";
 import { buildScenePlanWithAiVoice, buildScenePlanFromProvidedAudio, type ScenePlan } from "./buildScenePlan";
 import { cleanVoiceAudio } from "./cleanAudio";
@@ -112,7 +112,11 @@ export async function runScriptToVideoJob(job: Job): Promise<void> {
     });
   } catch (err) {
     console.error(`Script-to-Video job ${job.id} failed:`, err);
-    const stage = job.progress.stage;
+    // Re-read from the store: `job.progress.stage` is a snapshot from when
+    // this function was called (always "queued"), not live — setJobProgress
+    // writes to disk, it never mutates this in-memory object.
+    const latest = await getJob(job.id);
+    const stage = latest?.progress.stage ?? job.progress.stage;
     const { STAGE_ERROR_MESSAGES } = await import("../types");
     const message =
       stage in STAGE_ERROR_MESSAGES

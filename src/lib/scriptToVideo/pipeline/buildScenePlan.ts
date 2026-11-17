@@ -145,9 +145,16 @@ async function probeDurationSeconds(filePath: string): Promise<number> {
 
 /**
  * Synthesizes narration per beat (so each beat's duration is exact, straight
- * from the TTS engine), concatenates it into the final voice track, and uses
- * whisper.cpp only to time caption phrases *within* each beat's own short
- * clip — never for beat boundaries, and never for caption text.
+ * from the TTS engine) and concatenates it into the final voice track. Beat
+ * *boundaries* always come from TTS duration, never from whisper.
+ *
+ * Caption phrase timing within each beat comes from a single whisper.cpp run
+ * over the *whole* concatenated track, not one run per beat. whisper.cpp
+ * reloads its multi-GB model from disk on every invocation, which dominates
+ * render time on CPU-only hardware — running it once instead of once per
+ * beat is the single biggest speedup available here, with no change to
+ * timing quality (same exact/span/even fallback tiers as before, just
+ * applied to one global whisper run instead of N small ones).
  */
 export async function buildScenePlanWithAiVoice(
   parsed: ParsedScript,
@@ -157,7 +164,7 @@ export async function buildScenePlanWithAiVoice(
   await mkdir(workDir, { recursive: true });
 
   const beatWavPaths: string[] = [];
-  const captionsByBeat: CaptionCue[][] = [];
+  const beatWindows: { startSeconds: number; endSeconds: number }[] = [];
   let cursorSeconds = 0;
   let usedTtsFallback = false;
 
@@ -170,33 +177,7 @@ export async function buildScenePlanWithAiVoice(
     const startSeconds = cursorSeconds;
     const endSeconds = startSeconds + tts.durationSeconds;
     cursorSeconds = endSeconds + BEAT_GAP_SECONDS;
-
-    const phrasesText = splitCaptionPhrases(beat.narrationText).map((p) => p.text);
-
-    let captions: CaptionCue[];
-    try {
-      const segments = await transcribeTimestamps(tts.wavPath, beatDir);
-      if (segments.length === phrasesText.length && segments.length > 0) {
-        captions = phrasesText.map((text, i) => ({
-          text,
-          startSeconds: startSeconds + segments[i].startSeconds,
-          endSeconds: startSeconds + segments[i].endSeconds,
-        }));
-      } else if (segments.length > 0) {
-        // Whisper split the clip differently than our caption phrases; use
-        // its total detected speech span and distribute phrases within it.
-        const spanStart = startSeconds + segments[0].startSeconds;
-        const spanEnd = startSeconds + segments[segments.length - 1].endSeconds;
-        captions = evenlyTimedCaptions(phrasesText, spanStart, spanEnd);
-      } else {
-        captions = evenlyTimedCaptions(phrasesText, startSeconds, endSeconds);
-      }
-    } catch (err) {
-      console.error(`whisper timing failed for beat ${beat.index}, using even timing:`, err);
-      captions = evenlyTimedCaptions(phrasesText, startSeconds, endSeconds);
-    }
-
-    captionsByBeat.push(captions);
+    beatWindows.push({ startSeconds, endSeconds });
   }
 
   const voiceWavPath = path.join(workDir, "voice.wav");
@@ -205,6 +186,33 @@ export async function buildScenePlanWithAiVoice(
   } else {
     await concatWavFiles(beatWavPaths, BEAT_GAP_SECONDS, voiceWavPath);
   }
+
+  let allSegments: WhisperSegment[] = [];
+  try {
+    allSegments = await transcribeTimestamps(voiceWavPath, workDir);
+  } catch (err) {
+    console.error("whisper timing failed for AI voice track, using even timing for all beats:", err);
+  }
+
+  const captionsByBeat: CaptionCue[][] = parsed.beats.map((beat, i) => {
+    const { startSeconds, endSeconds } = beatWindows[i];
+    const phrasesText = splitCaptionPhrases(beat.narrationText).map((p) => p.text);
+    const windowSegments = allSegments.filter((s) => s.startSeconds < endSeconds && s.endSeconds > startSeconds);
+
+    if (windowSegments.length === phrasesText.length && windowSegments.length > 0) {
+      return phrasesText.map((text, j) => ({
+        text,
+        startSeconds: windowSegments[j].startSeconds,
+        endSeconds: windowSegments[j].endSeconds,
+      }));
+    }
+    if (windowSegments.length > 0) {
+      const spanStart = windowSegments[0].startSeconds;
+      const spanEnd = windowSegments[windowSegments.length - 1].endSeconds;
+      return evenlyTimedCaptions(phrasesText, spanStart, spanEnd);
+    }
+    return evenlyTimedCaptions(phrasesText, startSeconds, endSeconds);
+  });
 
   const { scenes, chapters } = buildScenesFromBeatCaptions(parsed.beats, captionsByBeat);
 
