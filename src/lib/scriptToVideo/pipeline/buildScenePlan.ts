@@ -145,16 +145,16 @@ async function probeDurationSeconds(filePath: string): Promise<number> {
 
 /**
  * Synthesizes narration per beat (so each beat's duration is exact, straight
- * from the TTS engine) and concatenates it into the final voice track. Beat
- * *boundaries* always come from TTS duration, never from whisper.
+ * from the TTS engine) and concatenates it into the final voice track.
  *
- * Caption phrase timing within each beat comes from a single whisper.cpp run
- * over the *whole* concatenated track, not one run per beat. whisper.cpp
- * reloads its multi-GB model from disk on every invocation, which dominates
- * render time on CPU-only hardware — running it once instead of once per
- * beat is the single biggest speedup available here, with no change to
- * timing quality (same exact/span/even fallback tiers as before, just
- * applied to one global whisper run instead of N small ones).
+ * Caption phrase timing within each beat is distributed proportionally by
+ * phrase length within that beat's known TTS duration — no whisper involved
+ * at all. We already know the exact text and the exact duration here, so
+ * running a transcription pass (whisper.cpp reloading and running its
+ * multi-GB model, which can take tens of minutes on CPU-only hardware for a
+ * long script) would buy very little timing precision for a lot of time.
+ * whisper.cpp stays in use only for uploaded/recorded voice, where there's
+ * no other way to know timing.
  */
 export async function buildScenePlanWithAiVoice(
   parsed: ParsedScript,
@@ -164,7 +164,7 @@ export async function buildScenePlanWithAiVoice(
   await mkdir(workDir, { recursive: true });
 
   const beatWavPaths: string[] = [];
-  const beatWindows: { startSeconds: number; endSeconds: number }[] = [];
+  const captionsByBeat: CaptionCue[][] = [];
   let cursorSeconds = 0;
   let usedTtsFallback = false;
 
@@ -177,7 +177,9 @@ export async function buildScenePlanWithAiVoice(
     const startSeconds = cursorSeconds;
     const endSeconds = startSeconds + tts.durationSeconds;
     cursorSeconds = endSeconds + BEAT_GAP_SECONDS;
-    beatWindows.push({ startSeconds, endSeconds });
+
+    const phrasesText = splitCaptionPhrases(beat.narrationText).map((p) => p.text);
+    captionsByBeat.push(evenlyTimedCaptions(phrasesText, startSeconds, endSeconds));
   }
 
   const voiceWavPath = path.join(workDir, "voice.wav");
@@ -186,33 +188,6 @@ export async function buildScenePlanWithAiVoice(
   } else {
     await concatWavFiles(beatWavPaths, BEAT_GAP_SECONDS, voiceWavPath);
   }
-
-  let allSegments: WhisperSegment[] = [];
-  try {
-    allSegments = await transcribeTimestamps(voiceWavPath, workDir);
-  } catch (err) {
-    console.error("whisper timing failed for AI voice track, using even timing for all beats:", err);
-  }
-
-  const captionsByBeat: CaptionCue[][] = parsed.beats.map((beat, i) => {
-    const { startSeconds, endSeconds } = beatWindows[i];
-    const phrasesText = splitCaptionPhrases(beat.narrationText).map((p) => p.text);
-    const windowSegments = allSegments.filter((s) => s.startSeconds < endSeconds && s.endSeconds > startSeconds);
-
-    if (windowSegments.length === phrasesText.length && windowSegments.length > 0) {
-      return phrasesText.map((text, j) => ({
-        text,
-        startSeconds: windowSegments[j].startSeconds,
-        endSeconds: windowSegments[j].endSeconds,
-      }));
-    }
-    if (windowSegments.length > 0) {
-      const spanStart = windowSegments[0].startSeconds;
-      const spanEnd = windowSegments[windowSegments.length - 1].endSeconds;
-      return evenlyTimedCaptions(phrasesText, spanStart, spanEnd);
-    }
-    return evenlyTimedCaptions(phrasesText, startSeconds, endSeconds);
-  });
 
   const { scenes, chapters } = buildScenesFromBeatCaptions(parsed.beats, captionsByBeat);
 
@@ -223,6 +198,61 @@ export async function buildScenePlanWithAiVoice(
     totalDurationSeconds: cursorSeconds - BEAT_GAP_SECONDS,
     usedTtsFallback,
   };
+}
+
+/** Roughly matches a calm Khmer storytelling pace (close to what the TTS
+ * voices themselves produce at normal rate) — used only to build a timing
+ * *preview* before any real voice exists. */
+const ESTIMATED_WORDS_PER_SECOND = 2.5;
+const MIN_BEAT_SECONDS = 1.2;
+
+async function generateSilentWav(durationSeconds: number, outPath: string): Promise<void> {
+  await execFileAsync(ffmpegPath as string, [
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    "anullsrc=channel_layout=mono:sample_rate=16000",
+    "-t",
+    durationSeconds.toFixed(3),
+    outPath,
+  ]);
+}
+
+/**
+ * Builds a timing *preview* with no real voice at all — each beat's duration
+ * is estimated from its word count at a calm storytelling pace, rather than
+ * measured from TTS or a real recording. This lets a creator see (and hear
+ * the SFX/music land on) the video's pacing before recording their own
+ * voice to match it, instead of guessing blind. The follow-up "record to
+ * match" step re-times everything to the real voice via
+ * buildScenePlanFromProvidedAudio, same as any other uploaded/recorded take.
+ */
+export async function buildScenePlanFromEstimate(parsed: ParsedScript, workDir: string): Promise<ScenePlan> {
+  await mkdir(workDir, { recursive: true });
+
+  const captionsByBeat: CaptionCue[][] = [];
+  let cursorSeconds = 0;
+
+  for (const beat of parsed.beats) {
+    const phrases = splitCaptionPhrases(beat.narrationText);
+    const wordCount = phrases.reduce((sum, p) => sum + p.wordCount, 0) || 1;
+    const durationSeconds = Math.max(MIN_BEAT_SECONDS, wordCount / ESTIMATED_WORDS_PER_SECOND);
+
+    const startSeconds = cursorSeconds;
+    const endSeconds = startSeconds + durationSeconds;
+    cursorSeconds = endSeconds + BEAT_GAP_SECONDS;
+
+    captionsByBeat.push(evenlyTimedCaptions(phrases.map((p) => p.text), startSeconds, endSeconds));
+  }
+
+  const totalDurationSeconds = Math.max(0.5, cursorSeconds - BEAT_GAP_SECONDS);
+  const voiceWavPath = path.join(workDir, "voice.wav");
+  await generateSilentWav(totalDurationSeconds, voiceWavPath);
+
+  const { scenes, chapters } = buildScenesFromBeatCaptions(parsed.beats, captionsByBeat);
+
+  return { scenes, chapters, voiceWavPath, totalDurationSeconds, usedTtsFallback: false };
 }
 
 /**

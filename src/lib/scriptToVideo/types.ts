@@ -37,7 +37,7 @@ export interface UploadedAsset {
   kind: "image" | "music" | "voice" | "sfx";
 }
 
-export type VoiceSourceMode = "ai" | "upload" | "record";
+export type VoiceSourceMode = "ai" | "upload" | "record" | "estimate";
 
 export interface VoiceSourceConfig {
   mode: VoiceSourceMode;

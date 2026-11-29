@@ -15,14 +15,14 @@ function validateInput(input: unknown): string | null {
   if (!i.format || !(i.format in FORMAT_DIMENSIONS)) {
     return "Please choose a video format.";
   }
-  if (!i.voiceSource || !["ai", "upload", "record"].includes(i.voiceSource.mode)) {
+  if (!i.voiceSource || !["ai", "upload", "record", "estimate"].includes(i.voiceSource.mode)) {
     return "Please choose a voice source.";
   }
   if (i.voiceSource.mode === "ai") {
     if (!i.voiceSource.voice || !(i.voiceSource.voice in VOICE_LABELS)) {
       return "Please choose a voice.";
     }
-  } else {
+  } else if (i.voiceSource.mode === "upload" || i.voiceSource.mode === "record") {
     if (!i.voiceSource.uploadedVoice || i.voiceSource.uploadedVoice.kind !== "voice") {
       return "Please upload or record a voice track first.";
     }

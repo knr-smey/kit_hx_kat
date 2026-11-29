@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   MousePointer2,
   Hand,
@@ -11,7 +10,6 @@ import {
   Download,
   RectangleHorizontal,
   RectangleVertical,
-  Wand2,
 } from "lucide-react";
 import type { AspectRatio } from "./Video/KineticStage";
 
@@ -122,16 +120,6 @@ export function Topbar({
 
       {/* Right: Aspect ratio, Avatars & Export Button */}
       <div className="flex items-center gap-2.5">
-        {/* Script to Video */}
-        <Link
-          href="/script-to-video"
-          className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-muted hover:text-foreground hover:border-border transition cursor-pointer"
-          title="Script to Video"
-        >
-          <Wand2 size={13} />
-          <span>Script to Video</span>
-        </Link>
-
         {/* Aspect Ratio Pill */}
         <div className="flex items-center rounded-lg border border-border/80 bg-surface/80 p-0.5">
           <button

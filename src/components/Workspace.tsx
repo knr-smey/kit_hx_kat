@@ -17,6 +17,7 @@ import { DEFAULT_PRESET_ID, PRESETS } from "@/lib/presets";
 import { DEFAULT_BACKGROUND, type BackgroundConfig } from "@/remotion/backgrounds/types";
 import { VoiceoverModal } from "@/components/Audio/VoiceoverModal";
 import { AiGeneratorModal, type GeneratedSceneData } from "@/components/Editor/AiGeneratorModal";
+import { Studio as ScriptToVideoStudio } from "@/components/ScriptToVideo/Studio";
 
 const FPS = 30;
 const defaultScript = PRESETS.find((preset) => preset.id === DEFAULT_PRESET_ID)!.script;
@@ -351,7 +352,7 @@ export function Workspace() {
         {/* Collapsible Secondary Inspector Drawer (~340px) */}
         <InspectorDrawer
           activeTab={activeTab}
-          isOpen={isDrawerOpen}
+          isOpen={isDrawerOpen && activeTab !== "video"}
           onClose={() => setIsDrawerOpen(false)}
           scenes={scenes}
           activeSceneIndex={safeActiveIndex}
@@ -372,7 +373,16 @@ export function Workspace() {
         />
 
         {/* Studio Center Area (Preview Stage + Bottom Full-Width Multi-Track Timeline) */}
-        <main className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-[#121216]/50">
+        {/* Script to Video studio — kept mounted so its form state survives tab switches */}
+        <div className={activeTab === "video" ? "flex flex-1 min-w-0 min-h-0" : "hidden"}>
+          <ScriptToVideoStudio />
+        </div>
+
+        <main
+          className={`flex-1 flex-col h-full min-h-0 overflow-hidden bg-[#121216]/50 ${
+            activeTab === "video" ? "hidden" : "flex"
+          }`}
+        >
           {/* Top Preview Stage Area */}
           <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
             <PlayerDeck

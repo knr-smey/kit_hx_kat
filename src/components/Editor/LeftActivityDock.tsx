@@ -8,9 +8,11 @@ import {
   Film,
   Music,
   Subtitles,
+  Wand2,
 } from "lucide-react";
 
-export type NavTab = "text" | "script" | "canvas" | "audio" | "uploads" | "subtitles";
+/** "video" is the Script to Video studio: it replaces the editor stage instead of opening the drawer. */
+export type NavTab = "text" | "script" | "canvas" | "audio" | "uploads" | "subtitles" | "video";
 
 interface LeftActivityDockProps {
   activeTab: NavTab;
@@ -34,10 +36,13 @@ export function LeftActivityDock({
     { id: "audio", label: "Audios", icon: Music },
     { id: "uploads", label: "Uploads", icon: Upload },
     { id: "subtitles", label: "Subtitles", icon: Subtitles },
+    { id: "video", label: "Script Video", icon: Wand2 },
   ];
 
   const handleTabClick = (tab: NavTab) => {
-    if (activeTab === tab && isDrawerOpen) {
+    if (tab === "video") {
+      onSelectTab(tab);
+    } else if (activeTab === tab && isDrawerOpen) {
       // Toggle drawer closed if clicking same active tab
       onToggleDrawer();
     } else {
@@ -62,14 +67,14 @@ export function LeftActivityDock({
       <div className="flex flex-col gap-1 w-full px-1.5">
         {items.map((item) => {
           const Icon = item.icon;
-          const isActive = activeTab === item.id && isDrawerOpen;
+          const isActive = activeTab === item.id && (isDrawerOpen || item.id === "video");
 
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => handleTabClick(item.id)}
-              className={`w-full h-12 flex flex-col items-center justify-center rounded-xl border transition-colors duration-150 cursor-pointer ${
+              className={`w-full min-h-12 py-1.5 flex flex-col items-center justify-center rounded-xl border transition-colors duration-150 cursor-pointer ${
                 isActive
                   ? "bg-accent/15 text-accent border-accent/40 shadow-sm"
                   : "border-transparent text-muted hover:text-foreground hover:bg-white/5"
@@ -82,7 +87,7 @@ export function LeftActivityDock({
                   isActive ? "text-accent" : "text-muted"
                 }`}
               />
-              <span className="text-[10px] leading-tight font-medium tracking-tight">
+              <span className="text-[10px] leading-tight font-medium tracking-tight text-center">
                 {item.label}
               </span>
             </button>

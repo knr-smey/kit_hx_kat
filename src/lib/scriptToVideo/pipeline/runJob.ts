@@ -3,7 +3,12 @@ import path from "node:path";
 import { parseScript } from "../parseScript";
 import { PUBLIC_DIR, RENDERS_DIR, getJob, setJobError, setJobProgress, updateJob } from "../jobStore";
 import type { Job, JobResult } from "../types";
-import { buildScenePlanWithAiVoice, buildScenePlanFromProvidedAudio, type ScenePlan } from "./buildScenePlan";
+import {
+  buildScenePlanWithAiVoice,
+  buildScenePlanFromProvidedAudio,
+  buildScenePlanFromEstimate,
+  type ScenePlan,
+} from "./buildScenePlan";
 import { cleanVoiceAudio } from "./cleanAudio";
 import { mixAudio } from "./mixAudio";
 import { renderVideo } from "./render";
@@ -20,6 +25,15 @@ async function buildScenePlanForJob(
   if (voiceSource.mode === "ai") {
     await setJobProgress(job.id, { stage: "voice", percent: 10, message: "Generating the voiceover…" });
     return buildScenePlanWithAiVoice(parsed, voiceSource.voice!, workDir);
+  }
+
+  if (voiceSource.mode === "estimate") {
+    await setJobProgress(job.id, {
+      stage: "voice",
+      percent: 10,
+      message: "Timing a preview from your script (no voice yet)…",
+    });
+    return buildScenePlanFromEstimate(parsed, workDir);
   }
 
   if (!voiceSource.uploadedVoice) {
