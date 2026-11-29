@@ -1,0 +1,236 @@
+{
+  "api": {
+    "km": [
+      {
+        "text": "API គឺជាស្ពានចម្លងទិន្នន័យរវាង Client និង Server យ៉ាងរហ័ស។",
+        "layout": "node-connector",
+        "nodes": [
+          "Client App",
+          "REST API",
+          "Database"
+        ],
+        "durationSeconds": 2.2
+      },
+      {
+        "text": "នៅពេលអ្នកចុចប៊ូតុង Client នឹងផ្ញើ HTTP Request ទៅកាន់ API Gateway។",
+        "layout": "node-connector",
+        "nodes": [
+          "HTTP Request",
+          "API Gateway",
+          "Endpoints"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "Server ដំណើរការ និងទាញយកទិន្នន័យពី Database ត្រឡប់មកវិញ។",
+        "layout": "cyber-scramble",
+        "durationSeconds": 1.8
+      },
+      {
+        "text": "បន្ទាប់មក API ឆ្លើយតបជា JSON Data មកកាន់អេក្រង់របស់អ្នកភ្លាមៗ៕",
+        "layout": "center-impact",
+        "durationSeconds": 1.8
+      }
+    ],
+    "en": [
+      {
+        "text": "An API acts as a communication bridge between your Client and the Server.",
+        "layout": "node-connector",
+        "nodes": [
+          "Client App",
+          "REST API",
+          "Database"
+        ],
+        "durationSeconds": 2.2
+      },
+      {
+        "text": "When an action occurs, the Client sends an HTTP Request to the API endpoint.",
+        "layout": "node-connector",
+        "nodes": [
+          "HTTP Request",
+          "API Endpoint",
+          "Controller"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "The backend server processes logic and queries the Database securely.",
+        "layout": "cyber-scramble",
+        "durationSeconds": 1.8
+      },
+      {
+        "text": "Finally, the API delivers formatted JSON response data back to the user.",
+        "layout": "center-impact",
+        "durationSeconds": 1.8
+      }
+    ]
+  },
+  "database": {
+    "km": [
+      {
+        "text": "Database គឺជាប្រព័ន្ធរក្សាទុក និងគ្រប់គ្រងទិន្នន័យប្រកបដោយសុវត្ថិភាព។",
+        "layout": "node-connector",
+        "nodes": [
+          "Backend",
+          "Query Engine",
+          "SQL Database"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "នៅពេលមានសំណួរ Server នឹងរត់ SQL Query យ៉ាងរហ័ស។",
+        "layout": "node-connector",
+        "nodes": [
+          "Server",
+          "Redis Cache",
+          "PostgreSQL"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "ទិន្នន័យរាប់លានជួរត្រូវបាន Index និងទាញយកត្រឹមតែប៉ុន្មានមិល្លីវិនាទីប៉ុណ្ណោះ៕",
+        "layout": "center-impact",
+        "durationSeconds": 2
+      }
+    ],
+    "en": [
+      {
+        "text": "Databases organize, store, and manage all your application data securely.",
+        "layout": "node-connector",
+        "nodes": [
+          "Backend",
+          "Query Engine",
+          "SQL Database"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "The application queries records through high-speed caching and index tables.",
+        "layout": "node-connector",
+        "nodes": [
+          "Server",
+          "Redis Cache",
+          "PostgreSQL"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "Millions of records are filtered and returned in just a few milliseconds.",
+        "layout": "center-impact",
+        "durationSeconds": 2
+      }
+    ]
+  },
+  "auth": {
+    "km": [
+      {
+        "text": "User Authentication ផ្ទៀងផ្ទាត់អត្តសញ្ញាណអ្នកប្រើប្រាស់មុននឹងអនុញ្ញាត។",
+        "layout": "node-connector",
+        "nodes": [
+          "User Login",
+          "Auth Service",
+          "Token Verify"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "Server បង្កើត JWT Encrypted Token ផ្ញើមកកាន់ Browser។",
+        "layout": "node-connector",
+        "nodes": [
+          "Browser",
+          "JWT Token",
+          "API Guard"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "រាល់ Request បន្ទាប់ទាំងអស់ត្រូវបានការពារ និងមានសុវត្ថិភាពខ្ពស់បំផុត៕",
+        "layout": "center-impact",
+        "durationSeconds": 1.8
+      }
+    ],
+    "en": [
+      {
+        "text": "User Authentication verifies identity before granting access to protected routes.",
+        "layout": "node-connector",
+        "nodes": [
+          "User Login",
+          "Auth Service",
+          "Token Verify"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "The server generates an encrypted JWT token and returns it to the client.",
+        "layout": "node-connector",
+        "nodes": [
+          "Browser",
+          "JWT Token",
+          "API Guard"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "Every subsequent API request is verified and shielded with zero trust security.",
+        "layout": "center-impact",
+        "durationSeconds": 1.8
+      }
+    ]
+  },
+  "cloud": {
+    "km": [
+      {
+        "text": "Cloud Computing ដំណើរការកម្មវិធីរបស់អ្នកនៅលើ Server សកលលោក។",
+        "layout": "node-connector",
+        "nodes": [
+          "User Traffic",
+          "Load Balancer",
+          "Cloud Cluster"
+        ],
+        "durationSeconds": 2.2
+      },
+      {
+        "text": "ប្រព័ន្ធ Auto-scaling បង្កើនម៉ាស៊ីនស្វ័យប្រវត្តិនៅពេលមានអ្នកប្រើប្រាស់ច្រើន។",
+        "layout": "node-connector",
+        "nodes": [
+          "API Gateway",
+          "Microservices",
+          "Cloud DB"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "កម្មវិធីដំណើរការ ២៤ម៉ោងលើ២៤ម៉ោង ដោយគ្មានការរអាក់រអួលឡើយ៕",
+        "layout": "center-impact",
+        "durationSeconds": 1.8
+      }
+    ],
+    "en": [
+      {
+        "text": "Cloud Computing runs and scales your application across global data centers.",
+        "layout": "node-connector",
+        "nodes": [
+          "User Traffic",
+          "Load Balancer",
+          "Cloud Cluster"
+        ],
+        "durationSeconds": 2.2
+      },
+      {
+        "text": "Auto-scaling containers handle peak traffic spikes automatically.",
+        "layout": "node-connector",
+        "nodes": [
+          "API Gateway",
+          "Microservices",
+          "Cloud DB"
+        ],
+        "durationSeconds": 2
+      },
+      {
+        "text": "Your services stay online 24/7 with 99.99% high availability.",
+        "layout": "center-impact",
+        "durationSeconds": 1.8
+      }
+    ]
+  }
+}

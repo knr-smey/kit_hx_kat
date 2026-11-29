@@ -1,0 +1,25 @@
+{
+  "name": "smey-motion-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Remotion renderer for the Script-to-Video pipeline. Invoked by the Python backend as a subprocess.",
+  "scripts": {
+    "render": "node render.mjs",
+    "preview": "remotion studio src/index.ts",
+    "ensure-browser": "node ensure-browser.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.543",
+    "@remotion/fonts": "4.0.543",
+    "@remotion/renderer": "4.0.543",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remotion": "4.0.543"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.543",
+    "@types/react": "^19",
+    "typescript": "^5"
+  }
+}

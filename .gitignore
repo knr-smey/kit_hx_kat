@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -14,8 +14,8 @@
 /coverage
 
 # next.js
-/.next/
-/out/
+**/.next/
+**/out/
 
 # production
 /build
@@ -36,19 +36,19 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
 
-# script-to-video job data and private scratch render work (not source)
-/data/jobs/*
-!/data/jobs/.gitkeep
-/data/renders/*
-!/data/renders/.gitkeep
+# backend runtime data: jobs, scratch work, user uploads, final renders
+/backend/data/*/*
+!/backend/data/*/.gitkeep
 
-# script-to-video user uploads and final render output (served, not source)
-/public/uploads/
-/public/renders/
+# python
+.venv/
+__pycache__/
+*.pyc
 
 # typescript
 *.tsbuildinfo

@@ -1,0 +1,31 @@
+# Production-like stack: `docker compose up --build`, then open http://localhost:3000
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DATA_DIR: /data
+      # Uncomment for HTTPS deployments:
+      # COOKIE_SECURE: "true"
+    volumes:
+      - backend-data:/data
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  backend-data:
