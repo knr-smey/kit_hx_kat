@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AbsoluteFill, Audio, continueRender, delayRender, Sequence, staticFile } from "remotion";
-import type { VideoFormat } from "@/lib/scriptToVideo/types";
+import type { VideoFormat } from "./format";
 import { ensureScriptToVideoFontsLoaded } from "./fonts";
 import { ChapterCardScene } from "./scenes/ChapterCardScene";
 import { EndCardScene } from "./scenes/EndCardScene";

@@ -88,8 +88,8 @@ export function Workspace() {
         (s, idx) =>
           frame >= s.from &&
           (idx === positioned.length - 1
-            ? frame <= s.from + s.durationInFrames
-            : frame < s.from + s.durationInFrames)
+            ? frame <= s.from + s.scene.durationInFrames
+            : frame < s.from + s.scene.durationInFrames)
       );
       if (foundIndex !== -1 && foundIndex !== activeSceneIndex) {
         setActiveSceneIndex(foundIndex);

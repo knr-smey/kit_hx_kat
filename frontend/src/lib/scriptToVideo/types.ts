@@ -31,7 +31,7 @@ export interface JobProgress {
 }
 
 export interface UploadedAsset {
-  /** path relative to /public, e.g. "uploads/<jobId>/image-0.jpg" */
+  /** path relative to the backend media root (served via the /uploads and /renders rewrites), e.g. "uploads/drafts/<id>/image.jpg" */
   publicPath: string;
   originalName: string;
   kind: "image" | "music" | "voice" | "sfx";

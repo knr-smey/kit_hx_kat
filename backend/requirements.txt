@@ -1,0 +1,9 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+httpx>=0.27
+edge-tts>=7.0
+# ffmpeg fallback for machines without a system ffmpeg (the Docker image uses apt's ffmpeg)
+imageio-ffmpeg>=0.5
+# Optional: Azure Speech TTS (used when AZURE_SPEECH_KEY + AZURE_SPEECH_REGION are set)
+azure-cognitiveservices-speech>=1.40

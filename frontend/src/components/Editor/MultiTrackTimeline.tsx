@@ -220,16 +220,20 @@ export function MultiTrackTimeline({
           startFrame: currentFrame,
           durationInFrames: 60,
           name: "New Motion Text",
-          transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+          type: trackType,
+          transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+          opacity: 1,
           payload: {
             type: "text",
             data: {
               text: "Motion Typography",
               fontFamily: "Poppins",
               fontSize: 64,
+              fontWeight: 700,
               color: "#FFFFFF",
-              animationPresetId: "pop-up",
-              animationConfig: { duration: 0.8, easing: "bounce" },
+              textAlign: "center",
+              lineHeight: 1.2,
+              letterSpacing: 0,
             },
           },
         };
@@ -240,7 +244,9 @@ export function MultiTrackTimeline({
           startFrame: currentFrame,
           durationInFrames: 90,
           name: "Bento Alert Card",
-          transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+          type: trackType,
+          transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+          opacity: 1,
           payload: {
             type: "graphic",
             data: {
@@ -258,11 +264,14 @@ export function MultiTrackTimeline({
           startFrame: currentFrame,
           durationInFrames: 90,
           name: "Media Overlay",
-          transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+          type: trackType,
+          transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+          opacity: 1,
           payload: {
             type: "media",
             data: {
               mediaType: "image",
+              name: "Media Overlay",
               sourceUrl:
                 "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80",
             },
@@ -275,12 +284,17 @@ export function MultiTrackTimeline({
           startFrame: currentFrame,
           durationInFrames: 90,
           name: "Voiceover Audio",
-          transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+          type: trackType,
+          transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+          opacity: 1,
           payload: {
             type: "audio",
             data: {
               sourceUrl: "",
+              name: "Voiceover Audio",
               volume: 1,
+              trimStartFrames: 0,
+              isVoiceover: true,
             },
           },
         };

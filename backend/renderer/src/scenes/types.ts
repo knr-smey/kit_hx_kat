@@ -1,4 +1,4 @@
-import type { VideoFormat } from "@/lib/scriptToVideo/types";
+import type { VideoFormat } from "../format";
 
 export interface LocalCaption {
   text: string;
